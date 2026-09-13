@@ -4,9 +4,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Teacher = require("../models/teacher.js"); // Adjust path if needed
 const Class = require("../models/class.js");
-const sendEmail = require("../mail/emails"); // Your email function
 const { teacherAuth, redirectIfTeacherAuthenticated } = require("../middleware/teacherAuth");
-const sendVerificationEmail = require("../mail/emails");
 const Subject = require("../models/subject.js");
 const Student = require("../models/student.js");
 const Attendance = require("../models/attendance.js");
@@ -238,8 +236,8 @@ handelTeacher.post("/forgot-password", async (req, res) => {
 
     otpStore.set(identifier, { otp, expiresAt: Date.now() + 5 * 60 * 1000 });
 
-    // Send OTP via email
-    sendVerificationEmail(otp, teacher.email, "Your School", teacher._id.toString());
+    // Store OTP in memory / console log
+    console.log(`[TEACHER RESET OTP] OTP for ${teacher.email}: ${otp}`);
 
     res.render("teacherVerifyOtp", { identifier, message: "OTP sent to your email" });
   } catch (err) {

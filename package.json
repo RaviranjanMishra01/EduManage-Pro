@@ -4,7 +4,7 @@
   "description": "A complete school managment app in node and ejs",
   "scripts": {
     "start": "node index.js",
-    "dev":"nodemon index"
+    "dev": "nodemon index"
   },
   "author": "Raviranjan Kumar",
   "license": "ISC",
@@ -18,9 +18,9 @@
     "ejs": "^3.1.10",
     "express": "^5.1.0",
     "express-ejs-layouts": "^2.5.1",
+    "express-rate-limit": "^8.7.0",
     "express-session": "^1.18.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.20.0",
-    "nodemailer": "^7.0.10"
+    "mongoose": "^8.20.0"
   }
 }

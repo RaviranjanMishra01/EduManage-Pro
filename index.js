@@ -7,6 +7,7 @@ const CreateSchool = require("./models/createSchool.js");
 const bcrypt = require("bcrypt");
 const ContactMessage=require("./models/contact.js");
 const cookieParser = require("cookie-parser");
+const { globalLimiter, authLimiter, contactLimiter } = require("./middleware/rateLimiter");
 
 // Load environment variables
 dotenv.config();
@@ -69,7 +70,7 @@ app.get("/contact", (req, res) => {
   res.render("contact",{submitt:false,form:false});
 });
 
-app.post("/contact/submit", async (req, res) => {
+app.post("/contact/submit", contactLimiter, async (req, res) => {
   const { name, email, message } = req.body;
 
   try {
@@ -81,8 +82,11 @@ app.post("/contact/submit", async (req, res) => {
   }
 });
 
-app.use("/school",handelSchool)
-app.use("/teacher",handelTeacher);
+// Apply Rate Limiter Middleware
+app.use(globalLimiter);
+
+app.use("/school", authLimiter, handelSchool);
+app.use("/teacher", authLimiter, handelTeacher);
 
 // Start Server
 const PORT = process.env.PORT || 5000;

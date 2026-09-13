@@ -456,7 +456,7 @@
                   <td data-label="Actions">
                     <div class="actions" style="gap: 8px; margin-top:0;">
                       <form action="/teacher/student/update-email/<%= s._id %>" method="POST" style="display: inline-flex; gap: 6px; align-items:center;">
-                        <input type="email" name="email" placeholder="New email" required class="mini-input"/>
+                        <input type="text" name="email" placeholder="New email" required class="mini-input"/>
                         <button class="btn btn-small btn-blue" type="submit"><i class="fas fa-sync-alt"></i> Update</button>
                       </form>
                       <a class="btn btn-small btn-green" href="mailto:<%= s.email %>"><i class="fas fa-envelope"></i> Mail</a>

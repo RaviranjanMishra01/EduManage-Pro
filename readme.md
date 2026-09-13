@@ -47,13 +47,8 @@
 - Secure password hashing (bcrypt)
 - JWT-based authentication
 - Role-based access (School Admin / Teacher)
-- Forgot password with email OTP (Nodemailer + Mailtrap)
+- Forgot password with OTP
 - Session management
-
-### 📧 Email Services
-- OTP sending for password reset
-- Welcome emails for new schools
-- Contact form email notifications
 
 ### 🎨 Frontend
 - Responsive EJS templates
@@ -137,7 +132,6 @@
 | Database    | MongoDB, Mongoose ODM               |
 | Templating  | EJS (Embedded JavaScript)           |
 | Authentication | JWT, bcrypt, express-session     |
-| Email       | Nodemailer + Mailtrap (dev)         |
 | Frontend    | HTML5, CSS3, JavaScript, Font Awesome |
 | Styling     | Custom CSS (Glassmorphism, Flex/Grid) |
 

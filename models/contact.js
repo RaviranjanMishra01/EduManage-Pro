@@ -17,7 +17,6 @@ const ContactMessageSchema = new mongoose.Schema(
       unique:true,
       lowercase: true,
       trim: true,
-      match: /^[a-zA-Z0-9.]{3,30}@[a-zA-Z0-9.-]{2,}\.[A-Za-z]{2,}$/,
     },
 
     message: {

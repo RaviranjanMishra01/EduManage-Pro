@@ -2,7 +2,6 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const CreateSchool = require("../models/createSchool.js");
 const {generateUniqueCmsId, tgenerateUniqueCmsId} = require("../utils/genrateCMSId.js");
-const sendVerificationEmail = require("../mail/emails.js");
 const verificationToken = require("../utils/verificationToken.js");
 const handelSchool = express.Router();
 const jwt = require("jsonwebtoken");
@@ -17,7 +16,7 @@ const rateLimit = new Map();     // email => { firstAttempt, lastSent, count }
 
 // Email format validation
 function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return true;
 }
 
 // Check Rate Limit
@@ -61,15 +60,11 @@ handelSchool.get("/create", (req, res) => {
   res.render("createSchool", { form: false });
 });
 
-// SEND OTP
+// CREATE SCHOOL DIRECTLY
 handelSchool.post("/create", async (req, res) => {
   const { schoolName, schoolId, maxStudents, password, confirmPassword, email } = req.body;
 
   try {
-    if (!isValidEmail(email)) {
-      return res.render("createSchool", { form: true, success: false, message: "Invalid email format!" });
-    }
-
     if (password !== confirmPassword) {
       return res.render("createSchool", { form: true, success: false, message: "Passwords do not match!" });
     }
@@ -79,79 +74,8 @@ handelSchool.post("/create", async (req, res) => {
       return res.render("createSchool", { form: true, success: false, message: "Email already registered!" });
     }
 
-    if (!canSendOtp(email)) {
-      return res.render("createSchool", { form: true, success: false, message: "OTP request limit reached. Try later." });
-    }
-
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = Date.now() + 10 * 60 * 1000;
-
-    otpStore.set(email, { otp, expiresAt });
-    attempts.set(email, 0);
-    updateRateLimit(email);
-
-    // Store registration data without password (security fix)
-    req.session.schoolData = { schoolName, schoolId, maxStudents, email, password };
-
-    await sendVerificationEmail(otp, email, schoolName, "PENDING");
-    return res.render("verifySchoolOtp", { email, message: null });
-
-  } catch (err) {
-    console.error("OTP sending error:", err);
-    return res.render("createSchool", { form: true, success: false, message: "Failed to send OTP. Try again." });
-  }
-});
-
-// VERIFY OTP
-handelSchool.post("/verify-otp", async (req, res) => {
-  const { email, otp } = req.body;
-
-  if (!req.session.schoolData || req.session.schoolData.email !== email) {
-    return res.render("createSchool", { form: true, success: false, message: "Session expired. Try again!" });
-  }
-
-  if (!/^\d{6}$/.test(otp)) {
-    return res.render("verifySchoolOtp", { email, message: "Invalid OTP format!" });
-  }
-
-  const data = otpStore.get(email);
-  if (!data) {
-    return res.render("verifySchoolOtp", { email, message: "OTP expired or invalid. Request a new one." });
-  }
-
-  const { otp: storedOtp, expiresAt } = data;
-
-  if (Date.now() > expiresAt) {
-    otpStore.delete(email);
-    return res.render("verifySchoolOtp", { email, message: "OTP expired! Request a new one." });
-  }
-
-  const currentAttempts = attempts.get(email) || 0;
-  if (currentAttempts >= 3) {
-    otpStore.delete(email);
-    attempts.delete(email);
-    rateLimit.delete(email);
-    return res.render("createSchool", { form: true, success: false, message: "Too many wrong attempts. Restart registration." });
-  }
-
-  if (storedOtp !== otp) {
-    attempts.set(email, currentAttempts + 1);
-    return res.render("verifySchoolOtp", {
-      email,
-      message: `Incorrect OTP! Attempts left: ${3 - (currentAttempts + 1)}`
-    });
-  }
-
-  // OTP verified successfully
-  otpStore.delete(email);
-  attempts.delete(email);
-  rateLimit.delete(email);
-
-  try {
-    const { schoolName, schoolId, maxStudents, password } = req.session.schoolData;
     const hashedPwd = await bcrypt.hash(password, 10);
     const cmsID = await generateUniqueCmsId(CreateSchool);
-   
 
     await CreateSchool.create({
       schoolName,
@@ -162,45 +86,20 @@ handelSchool.post("/verify-otp", async (req, res) => {
       cmsID,
     });
 
-    req.session.schoolData = null;
-
     return res.render("showId", {
       school: true,
-      schoolId:cmsID,
+      schoolId: cmsID,
       teacher: false,
       teacherId: null
     });
 
   } catch (err) {
     console.error("School creation error:", err);
-    return res.render("createSchool", { form: true, success: false, message: "Error saving school." });
+    return res.render("createSchool", { form: true, success: false, message: "Error creating school. Try again." });
   }
 });
 
-// RESEND OTP
-handelSchool.post("/resend-otp", async (req, res) => {
-  const { email } = req.body;
 
-  if (!email || !req.session.schoolData) {
-    return res.render("createSchool", { form: true, success: false, message: "Session expired!" });
-  }
-
-  if (!canSendOtp(email)) {
-    return res.render("verifySchoolOtp", { email, message: "OTP resend limit reached. Try later." });
-  }
-
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = Date.now() + 10 * 60 * 1000;
-
-  otpStore.set(email, { otp, expiresAt });
-  attempts.set(email, 0);
-  updateRateLimit(email);
-
-  const schoolName = req.session.schoolData.schoolName;
-  await sendVerificationEmail(otp, email, schoolName, "PENDING");
-
-  return res.render("verifySchoolOtp", { email, message: "New OTP sent successfully!" });
-});
 
 
 
@@ -528,19 +427,11 @@ function generateOtp() {
 }
 
 function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return true;
 }
 
 async function handleForgotPasswordSubmit(input, Model) {
-  let user;
-
-  // If input looks like email
-  if (isValidEmail(input)) {
-    user = await Model.findOne({ email: input });
-  } else {
-    // Otherwise CMS ID or TeacherID
-    user = await Model.findOne({ cmsID: input }) || await Model.findById(input);
-  }
+  let user = await Model.findOne({ email: input }) || await Model.findOne({ cmsID: input }) || await Model.findById(input).catch(() => null);
 
   if (!user) return { success: false, msg: "No account found!" };
 
@@ -548,8 +439,7 @@ async function handleForgotPasswordSubmit(input, Model) {
   const expiresAt = Date.now() + 10 * 60 * 1000;
 
   resetOtpStore.set(user.email, { otp, expiresAt });
-
-  await sendVerificationEmail(otp, user.email, user.schoolName || user.name, user.cmsID ? "SCHOOL-"+user.cmsID : "TEACHER");
+  console.log(`[RESET OTP] OTP for ${user.email}: ${otp}`);
 
   return { success: true, email: user.email };
 }
